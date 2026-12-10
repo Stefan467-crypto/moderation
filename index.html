@@ -84,18 +84,21 @@ main{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 .vals{display:flex;gap:6px;flex:none}
 .vals span{text-align:center}
 .vals span:nth-child(1){width:54px}.vals span:nth-child(2){width:46px}.vals span:nth-child(3){width:58px}
+.rw[data-open]{cursor:pointer}
+.vals.k span:nth-child(n){width:54px}
+.rw.t2{min-height:98px}
 </style>
 </head>
 <body>
 <header>
 <div id="wn"><div class="tr"><button id="pv" aria-label="Прошлая неделя">◀</button><button id="wk"><span id="wl"></span><small id="wt"></small></button><button id="nx" aria-label="Следующая неделя">▶</button></div>
 <div class="sl" id="sl"></div>
-<div class="th hw"><span class="g">ЗП</span><span class="t">Р</span><span class="r">В</span><span>Д</span></div></div>
+<div class="th t2h"><span>Ник</span><div class="vals k"><span class="g">ЗП</span><span class="t">Р</span><span class="r">В</span></div></div></div>
 <div id="tn" hidden><div class="ttl">Итоги за всё время</div>
 <div class="th t2h"><span>Ник</span><div class="vals"><span class="t">Рост</span><span class="r">Выг</span><span class="g">ЗП</span></div></div></div>
 </header>
 <main>
-<div id="pw"><div class="list" id="wls"></div><div class="acts"><button id="addbtn">+ Сотрудник</button><button id="txtbtn">Текст для отчёта</button></div></div>
+<div id="pw"><div class="list" id="wls"></div><div class="acts"><button id="addbtn" class="main">+ Сотрудник</button></div></div>
 <div id="pt" hidden><div class="list" id="tls"></div><div class="acts"><button id="addbtn2" class="main">+ Сотрудник</button></div></div>
 </main>
 <div class="tabs"><button id="t1" class="on">Неделя</button><button id="t2">Итоги</button></div>
@@ -123,7 +126,7 @@ function pay(id){var t=wtot(id,view);return isI(id)||t>=3?0:Math.round(a(id)[0]*
 var P={saveR:function(){loc()},saveW:function(){loc()}};
 function loc(){try{localStorage.setItem(LS,JSON.stringify({R:R,W:W}))}catch(x){}}
 function ids(){return Object.keys(R).sort(function(x,y){return R[x].r-R[y].r||R[x].n.localeCompare(R[y].n)})}
-function sub(id){var w=wtot(id,view);return RN[R[id].r]+(w>=3?' · уволен':isI(id)?' · без зарплаты':' · 💰'+pay(id))}
+function sub(id){return RN[R[id].r]+(wtot(id,view)>=3?' · уволен':'')}
 function inp(id,k,c,v){return '<input type="number" inputmode="numeric" min="0" class="'+c+'" data-id="'+id+'" data-k="'+k+'" value="'+v+'" aria-label="'+LB[k]+'">'}
 function rSum(){
  var all=ids(),t=0;all.forEach(function(id){t+=pay(id)});
@@ -135,7 +138,7 @@ function rWeek(){
  $('wt').textContent=view<cur?'Прошлая неделя · нажми, чтобы вернуться':view>cur?'Будущая неделя · нажми, чтобы вернуться':'Текущая неделя';
  for(i=0;i<all.length;i++){
   id=all[i];x=a(id);
-  h+='<div class="rw'+(wtot(id,view)>=3?' out':'')+'" id="r-'+id+'"><div class="top" data-open="'+id+'"><b>'+esc(R[id].n)+'</b><small id="s-'+id+'">'+sub(id)+'</small></div><div class="nums">'+(isI(id)?'<input class="g" disabled value="—" aria-label="Стажёру ЗП не начисляется">':inp(id,'zp','g',x[0]))+inp(id,'gw','t',x[1])+inp(id,'w','r',x[2])+inp(id,'d','',x[3])+'</div></div>';
+  h+='<div class="rw t2'+(wtot(id,view)>=3?' out':'')+'" id="r-'+id+'" data-open="'+id+'"><div class="n"><b>'+esc(R[id].n)+'</b><small id="s-'+id+'">'+sub(id)+'</small></div><div class="vals k"><span class="v g">'+(isI(id)?'—':x[0])+'</span><span class="v t">'+x[1]+'</span><span class="v r">'+x[2]+'</span></div></div>';
  }
  $('wls').innerHTML=h||'<div class="empty">Сотрудников пока нет.<br>Нажми «+ Сотрудник».</div>';
  rSum();

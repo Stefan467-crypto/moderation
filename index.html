@@ -3,9 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>IronMine · Мониторинг отдела</title>
-<meta name="claude:search" content="Мобильный трекер отдела модерации IronMine по неделям. Таблица сотрудников с баллами ЗП, баллами роста, выговорами и днями нормы, расчёт зарплаты в койнах, вкладка итогов за всё время. Похож на таблицу учёта персонала, работает и как мини-приложение Telegram.">
+<meta name="claude:search" content="Мобильный трекер отдела модерации IronMine. Ежедневный отчёт заполняется по дням, недельный отчёт, баллы ЗП и роста, выговоры и зарплата в койнах считаются автоматически. Вкладки день, неделя и итоги. Похож на таблицу учёта персонала, работает и как мини-приложение Telegram.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{--bg:#f5f6f8;--card:#fff;--ink:#1f2933;--mut:#7b8794;--line:#e6e9ed;--fill:#eff1f4;--teal:#2a7f77;--tealbg:#e3f1ef;--gold:#a8741a;--red:#cf4b3f;--redbg:#fcebe8;box-sizing:border-box}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#13171c;--card:#1b2127;--ink:#eaeef2;--mut:#8693a0;--line:#2a323b;--fill:#242b33;--teal:#5cc9b6;--tealbg:#1d3a36;--gold:#e3b653;--red:#f1857a;--redbg:#3a2321}}
@@ -87,178 +86,250 @@ main{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 .rw[data-open]{cursor:pointer}
 .vals.k span:nth-child(n){width:54px}
 .rw.t2{min-height:98px}
+.st5{display:grid;grid-template-columns:44px 44px 1fr 44px 44px;gap:6px;align-items:center}
+.st5 button{padding:0;font-size:.9rem}
+.st5 b{text-align:center;font-size:1rem}
+.tg{width:100%;margin-top:10px}
+.tg.on{background:var(--tealbg);color:var(--teal)}
+.dl{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:.95rem}
+.dl span:last-child{color:var(--mut)}
+.tabs button{padding:0 6px}
 </style>
 </head>
 <body>
 <header>
-<div id="wn"><div class="tr"><button id="pv" aria-label="Прошлая неделя">◀</button><button id="wk"><span id="wl"></span><small id="wt"></small></button><button id="nx" aria-label="Следующая неделя">▶</button></div>
-<div class="sl" id="sl"></div>
-<div class="th t2h"><span>Ник</span><div class="vals k"><span class="g">ЗП</span><span class="t">Р</span><span class="r">В</span></div></div></div>
-<div id="tn" hidden><div class="ttl">Итоги за всё время</div>
-<div class="th t2h"><span>Ник</span><div class="vals"><span class="t">Рост</span><span class="r">Выг</span><span class="g">ЗП</span></div></div></div>
+<div id="nv"><div class="tr"><button id="pv" aria-label="Назад">◀</button><button id="wk"><span id="wl"></span><small id="wt"></small></button><button id="nx" aria-label="Вперёд">▶</button></div>
+<div class="sl" id="sl"></div></div>
+<div id="h1" class="th t2h"><span>Ник</span><div class="vals k"><span class="t">Отч</span><span class="g">Время</span><span>Норма</span></div></div>
+<div id="h2" class="th t2h" hidden><span>Ник</span><div class="vals k"><span class="g">ЗП</span><span class="t">Р</span><span class="r">В</span></div></div>
+<div id="h3" hidden><div class="ttl">Итоги за всё время</div><div class="th t2h"><span>Ник</span><div class="vals"><span class="t">Рост</span><span class="r">Выг</span><span class="g">ЗП</span></div></div></div>
 </header>
 <main>
-<div id="pw"><div class="list" id="wls"></div><div class="acts"><button id="addbtn" class="main">+ Сотрудник</button></div></div>
-<div id="pt" hidden><div class="list" id="tls"></div><div class="acts"><button id="addbtn2" class="main">+ Сотрудник</button></div></div>
+<div id="p1"><div class="list" id="l1"></div><div class="acts"><button id="rd" class="main">Ежедневный отчёт</button></div></div>
+<div id="p2" hidden><div class="list" id="l2"></div><div class="acts"><button id="rw" class="main">Еженедельный отчёт</button></div></div>
+<div id="p3" hidden><div class="list" id="l3"></div><div class="acts"><button id="ab" class="main">+ Сотрудник</button></div></div>
 </main>
-<div class="tabs"><button id="t1" class="on">Неделя</button><button id="t2">Итоги</button></div>
+<div class="tabs"><button id="t1" class="on">День</button><button id="t2">Неделя</button><button id="t3">Итоги</button></div>
 <div id="sh" hidden></div>
 <script>
 (function(){
-var RN=['Стажёр','Хелпер','Ст. Хелпер','Админ','Менеджер'],G=[30,300,700,0,0],LS='ironmine-weeks-v1',IX={zp:0,gw:1,w:2,d:3},ALL='9999';
-var LB={zp:'Баллы ЗП',gw:'Баллы роста',w:'Выговоры',d:'Дней нормы из 7'};
+var RN=['Стажёр','Хелпер','Ст. Хелпер','Админ','Менеджер'],G=[30,300,700,0,0],LS='ironmine-days-v1',ALL='9999-99-99';
+var NORM=[[60,4],[90,6],[60,8],null,null],DN=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
 var MS=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
-var R={},W={},arm='',tab=1,sh=null;
+var R={},D={},arm='',tab=1,sh=null;
 function $(i){return document.getElementById(i)}
 function esc(t){return String(t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function p2(n){return n<10?'0'+n:''+n}
 function fmt(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
-function add(iso,n){var d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return fmt(d)}
-function mon(d){d=new Date(d);d.setHours(12);d.setDate(d.getDate()-(d.getDay()+6)%7);return fmt(d)}
-var cur=mon(new Date()),view=cur;
-function label(i){var s=new Date(i+'T12:00:00'),e=new Date(add(i,6)+'T12:00:00');return s.getDate()+(s.getMonth()===e.getMonth()?'':' '+MS[s.getMonth()])+'–'+e.getDate()+' '+MS[e.getMonth()]+' '+e.getFullYear()}
-function a(id){return(W[view]&&W[view][id])||[0,0,0,0]}
-function sum(id,i,lim){var t=0;Object.keys(W).forEach(function(k){if(k<=lim&&W[k][id])t+=W[k][id][i]||0});return t}
-function wtot(id,lim){return sum(id,2,lim)+(R[id].bw||0)}
-function gtot(id,lim){return sum(id,1,lim)+(R[id].b||0)}
-function isI(id){return R[id].r===0}
-function pay(id){var t=wtot(id,view);return isI(id)||t>=3?0:Math.round(a(id)[0]*(1-0.3*t))}
-var P={saveR:function(){loc()},saveW:function(){loc()}};
-function loc(){try{localStorage.setItem(LS,JSON.stringify({R:R,W:W}))}catch(x){}}
+function dt(i){return new Date(i+'T12:00:00')}
+function add(i,n){var d=dt(i);d.setDate(d.getDate()+n);return fmt(d)}
+function mon(i){var d=dt(i);d.setDate(d.getDate()-(d.getDay()+6)%7);return fmt(d)}
+var cur=fmt(new Date()),day=cur;
+function dlab(i){var d=dt(i);return DN[d.getDay()]+', '+d.getDate()+' '+MS[d.getMonth()]+' '+d.getFullYear()}
+function wlab(m){var s=dt(m),e=dt(add(m,6));return s.getDate()+(s.getMonth()===e.getMonth()?'':' '+MS[s.getMonth()])+'–'+e.getDate()+' '+MS[e.getMonth()]+' '+e.getFullYear()}
+function dshort(i){var d=dt(i);return DN[d.getDay()]+' '+d.getDate()}
+function a(id,d){return(D[d]&&D[d][id])||[0,0,0,0,0,0,0,'']}
+function pts(x){return x[0]+2*x[1]+3*x[2]}
+function fm(m){var h=Math.floor(m/60),r=m%60;return(h?h+' ч':'')+(r?(h?' ':'')+r+' мин':'')||'0 мин'}
+function fs(m){return m?Math.floor(m/60)+':'+p2(m%60):'—'}
+function st(id,d){
+ var n=NORM[R[id].r],x=a(id,d);
+ if(x[6])return 'e';if(!n)return 'n';
+ if(!(x[0]+x[1]+x[2]+x[3]))return '-';
+ return x[3]>=n[0]&&x[0]+x[1]+x[2]>=n[1]?'ok':'no';
+}
+function dkeys(lim){return Object.keys(D).filter(function(k){return k<=lim&&D[k]})}
+function wtot(id,lim){var t=R[id].bw||0;dkeys(lim).forEach(function(k){if(D[k][id])t+=D[k][id][5]||0});return t}
+function gtot(id,lim){var t=R[id].b||0;dkeys(lim).forEach(function(k){if(D[k][id]){t+=pts(D[k][id])+(st(id,k)==='ok'?1:0)-50*(D[k][id][5]||0)}});return Math.max(0,t)}
+function wk(id,m){
+ var r=R[id].r,pp=0,c=0,w=0,ok=0,l=0,mm=0,t=0,i,x,d;
+ for(i=0;i<7;i++){d=add(m,i);x=a(id,d);pp+=pts(x);c+=x[4];w+=x[5];l+=x[0];mm+=x[1];t+=x[2];if(st(id,d)==='ok')ok++}
+ var zp=r===0||r===4?0:r===3?Math.floor(c/2):pp+(ok===7?10:0);
+ var tw=wtot(id,add(m,6)),pay=tw>=3?0:Math.round(zp*(1-0.3*tw));
+ return{zp:zp,gw:pp+ok-50*w,w:w,ok:ok,c:c,l:l,m:mm,t:t,pay:pay,tw:tw};
+}
+function zpAll(id){var seen={},t=0;dkeys(ALL).forEach(function(k){var m=mon(k);if(!seen[m]){seen[m]=1;t+=wk(id,m).zp}});return t}
+var P={saveR:function(){loc()},saveD:function(){loc()}};
+function loc(){try{localStorage.setItem(LS,JSON.stringify({R:R,D:D}))}catch(x){}}
 function ids(){return Object.keys(R).sort(function(x,y){return R[x].r-R[y].r||R[x].n.localeCompare(R[y].n)})}
-function sub(id){return RN[R[id].r]+(wtot(id,view)>=3?' · уволен':'')}
-function inp(id,k,c,v){return '<input type="number" inputmode="numeric" min="0" class="'+c+'" data-id="'+id+'" data-k="'+k+'" value="'+v+'" aria-label="'+LB[k]+'">'}
-function rSum(){
- var all=ids(),t=0;all.forEach(function(id){t+=pay(id)});
- $('sl').innerHTML='К выплате: <b>'+t+' койнов</b> · сотрудников: <b>'+all.length+'</b>';
+function pl(n,w){return n+' '+w+(n%10===1&&n!==11?'':n%10>1&&n%10<5&&(n<10||n>20)?'а':'ов')}
+function setd(id,d,i,v){
+ if(!D[d])D[d]={};if(!D[d][id])D[d][id]=[0,0,0,0,0,0,0,''];
+ D[d][id][i]=v;P.saveD(d);
+}
+function icon(s){return s==='ok'?'<span class="v t">✓</span>':s==='no'?'<span class="v r">✕</span>':s==='e'?'<span class="v">🕊</span>':'<span class="v" style="color:var(--mut)">—</span>'}
+function row(id,sub,vals,out){return '<div class="rw t2'+(out?' out':'')+'" data-open="'+id+'"><div class="n"><b>'+esc(R[id].n)+'</b><small>'+sub+'</small></div><div class="vals k">'+vals+'</div></div>'}
+function rDay(){
+ var h='',n=0,ok=0,tot=0;
+ ids().forEach(function(id){
+  var e=R[id],x,s;if(e.r===4)return;
+  x=a(id,day);s=st(id,day);
+  if(s==='ok'||s==='no'){tot++;if(s==='ok')ok++}
+  n+=e.r===3?x[4]:x[0]+x[1]+x[2];
+  h+=row(id,RN[e.r]+(wtot(id,day)>=3?' · уволен':''),'<span class="v t">'+(e.r===3?x[4]:x[0]+x[1]+x[2])+'</span><span class="v g">'+(e.r===3?'—':fs(x[3]))+'</span>'+icon(s),wtot(id,day)>=3);
+ });
+ $('l1').innerHTML=h||'<div class="empty">Сотрудников пока нет.<br>Добавь их во вкладке «Итоги».</div>';
+ $('sl').innerHTML='Отчётов за день: <b>'+n+'</b> · норма выполнена: <b>'+ok+' из '+tot+'</b>';
+ $('wl').textContent=dlab(day);$('wt').textContent=day<cur?'Прошлый день':day>cur?'Будущий день':'Сегодня';
 }
 function rWeek(){
- var h='',all=ids(),i,id,x;
- $('wl').textContent=label(view);
- $('wt').textContent=view<cur?'Прошлая неделя · нажми, чтобы вернуться':view>cur?'Будущая неделя · нажми, чтобы вернуться':'Текущая неделя';
- for(i=0;i<all.length;i++){
-  id=all[i];x=a(id);
-  h+='<div class="rw t2'+(wtot(id,view)>=3?' out':'')+'" id="r-'+id+'" data-open="'+id+'"><div class="n"><b>'+esc(R[id].n)+'</b><small id="s-'+id+'">'+sub(id)+'</small></div><div class="vals k"><span class="v g">'+(isI(id)?'—':x[0])+'</span><span class="v t">'+x[1]+'</span><span class="v r">'+x[2]+'</span></div></div>';
- }
- $('wls').innerHTML=h||'<div class="empty">Сотрудников пока нет.<br>Нажми «+ Сотрудник».</div>';
- rSum();
+ var m=mon(day),h='',t=0;
+ ids().forEach(function(id){
+  var e=R[id],w;if(e.r===4)return;
+  w=wk(id,m);t+=w.pay;
+  h+=row(id,RN[e.r]+(w.tw>=3?' · уволен':''),'<span class="v g">'+(e.r===0?'—':w.zp)+'</span><span class="v t">'+w.gw+'</span><span class="v r">'+w.w+'</span>',w.tw>=3);
+ });
+ $('l2').innerHTML=h||'<div class="empty">Сотрудников пока нет.</div>';
+ $('sl').innerHTML='К выплате: <b>'+t+' койнов</b>';
+ $('wl').textContent=wlab(m);$('wt').textContent=m<mon(cur)?'Прошлая неделя':m>mon(cur)?'Будущая неделя':'Текущая неделя';
 }
 function rTot(){
- var h='',all=ids().sort(function(x,y){return gtot(y,ALL)-gtot(x,ALL)}),i,id,e,t,g,w;
- for(i=0;i<all.length;i++){
-  id=all[i];e=R[id];t=gtot(id,ALL);w=wtot(id,ALL);g=G[e.r];
-  h+='<div class="rw t2'+(w>=3?' out':'')+'"><div class="n" data-open="'+id+'"><b>'+esc(e.n)+'</b><small>'+RN[e.r]+(w>=3?' · уволен':g?(t>=g?' · можно повышать':' · до повышения '+(g-t)):'')+'</small></div><div class="vals"><span class="v t">'+t+'</span><span class="v r">'+w+'</span><span class="v g">'+(isI(id)?'—':sum(id,0,ALL))+'</span></div></div>';
- }
- $('tls').innerHTML=h||'<div class="empty">Сотрудников пока нет.<br>Нажми «+ Сотрудник».</div>';
+ var h='';
+ ids().sort(function(x,y){return gtot(y,ALL)-gtot(x,ALL)}).forEach(function(id){
+  var e=R[id],t=gtot(id,ALL),w=wtot(id,ALL),g=G[e.r];
+  h+='<div class="rw t2'+(w>=3?' out':'')+'" data-open="'+id+'"><div class="n"><b>'+esc(e.n)+'</b><small>'+RN[e.r]+(w>=3?' · уволен':g?(t>=g?' · можно повышать':' · до повышения '+(g-t)):'')+'</small></div><div class="vals"><span class="v t">'+t+'</span><span class="v r">'+w+'</span><span class="v g">'+(e.r===0||e.r===4?'—':zpAll(id))+'</span></div></div>';
+ });
+ $('l3').innerHTML=h||'<div class="empty">Сотрудников пока нет.<br>Нажми «+ Сотрудник».</div>';
 }
-function render(){if(tab===1)rWeek();else rTot()}
+function render(){if(tab===1)rDay();else if(tab===2)rWeek();else rTot()}
 function opts(sel){var o='',r;for(r=0;r<RN.length;r++)o+='<option value="'+r+'"'+(r===sel?' selected':'')+'>'+RN[r]+'</option>';return o}
-function srow(id,k){return '<div class="sr"><span>'+LB[k]+'</span><div class="st"><button data-id="'+id+'" data-k="'+k+'" data-d="-1" aria-label="минус">−</button><input type="number" inputmode="numeric" min="0" data-id="'+id+'" data-k="'+k+'" value="'+a(id)[IX[k]]+'"><button data-id="'+id+'" data-k="'+k+'" data-d="1" aria-label="плюс">+</button></div></div>'}
-function report(){
- var all=ids().filter(function(id){return !isI(id)}),t=0,L=all.map(function(id){var p=pay(id),w=wtot(id,view);t+=p;return R[id].n+' — '+(w>=3?'уволен':p+' койнов')});
- return 'Зарплата за неделю '+label(view)+':\n'+L.join('\n')+'\nИтого: '+t+' койнов';
+function srow(id,i,l){return '<div class="sr"><span>'+l+'</span><div class="st"><button data-id="'+id+'" data-i="'+i+'" data-d="-1" aria-label="минус">−</button><input type="number" inputmode="numeric" min="0" data-id="'+id+'" data-i="'+i+'" value="'+a(id,day)[i]+'"><button data-id="'+id+'" data-i="'+i+'" data-d="1" aria-label="плюс">+</button></div></div>'}
+function evs(id,f,t){return(R[id].ev||[]).filter(function(v){return v[0]>=f&&v[0]<=t})}
+function dayText(d){
+ var A=[],W=[],N=[],U=[],S=[];
+ ids().forEach(function(id){
+  var e=R[id],x=a(id,d),s=st(id,d),nm=e.n;if(e.r===4)return;
+  if(e.r===3){if(x[4])S.push('• '+nm+' — проверено: '+x[4])}
+  else{
+   if(x[0]||x[1]||x[2])A.push('• '+nm+' — лёгких: '+x[0]+' | средних: '+x[1]+' | тяжёлых: '+x[2]);
+   if(s==='ok')N.push('✅ '+nm+' ('+RN[e.r]+') — '+fm(x[3])+', отчётов: '+(x[0]+x[1]+x[2])+', норма выполнена');
+   else if(s==='no')N.push('❌ '+nm+' ('+RN[e.r]+') — '+fm(x[3])+', отчётов: '+(x[0]+x[1]+x[2])+', норма не выполнена');
+   else if(s==='e')N.push('🕊 '+nm+' — отпрошен');
+  }
+  if(x[5])W.push('• '+nm+' — '+pl(x[5],'выговор')+(x[7]?' за '+x[7]:''));
+  evs(id,d,d).forEach(function(v){U.push('• '+nm+' — '+(v[2]>v[1]?'повышен':'понижен')+' с '+RN[v[1]]+' до '+RN[v[2]])});
+ });
+ return '📋 Ежедневный отчёт менеджера\n📅 Дата: '+dt(d).toLocaleDateString('ru-RU')+'\n\n📝 Принятые отчёты\n'+(A.join('\n')||'Нет отчётов')+'\n\n⚠️ Выговоры\n'+(W.join('\n')||'Нет выговоров')+'\n\n⏱ Норма\n'+(N.join('\n')||'Нет данных')+'\n\n📈 Повышения\n'+(U.join('\n')||'Нет повышений')+'\n\n🛡 Работа админов\n'+(S.join('\n')||'Нет данных');
+}
+function weekText(m){
+ var e7=add(m,6),U=[],W=[],NW=[],F=[],A=[],S=[],Z=[],tot=0;
+ ids().forEach(function(id){
+  var e=R[id],w=wk(id,m),nt=[],i,x;if(e.r===4)return;
+  for(i=0;i<7;i++){x=a(id,add(m,i));if(x[5]&&x[7])nt.push(x[7])}
+  evs(id,m,e7).forEach(function(v){U.push('• '+e.n+' — '+(v[2]>v[1]?'повышен':'понижен')+' с '+RN[v[1]]+' до '+RN[v[2]])});
+  if(w.w)W.push('• '+e.n+' — '+pl(w.w,'выговор')+(nt.length?' за '+nt.join('; '):''));
+  if(e.a&&e.a>=m&&e.a<=e7)NW.push('• '+e.n+' — принят ('+RN[e.r]+')');
+  if(w.tw>=3&&wtot(id,add(m,-1))<3)F.push('• '+e.n+' — 3 выговора');
+  if(e.r===3)A.push('• '+e.n+' — проверено: '+w.c);
+  else A.push('• '+e.n+' — лёгких: '+w.l+' | средних: '+w.m+' | тяжёлых: '+w.t);
+  if(e.r!==0){tot+=w.pay;Z.push('• '+e.n+' — '+(w.tw>=3?'без зарплаты (3 выговора)':w.pay+' койнов'))}
+ });
+ return '📋 Еженедельный отчёт менеджера\n📅 Неделя: '+wlab(m)+'\n\n📈 Повышения\n'+(U.join('\n')||'Нет повышений на этой неделе')+'\n\n⚠️ Выговоры\n'+(W.join('\n')||'Нет выговоров')+'\n\n🆕 Новые участники\n'+(NW.join('\n')||'Нет новых участников')+'\n\n🚪 Уволены\n'+(F.join('\n')||'Нет')+'\n\n📝 Работа за неделю\n'+(A.join('\n')||'Нет данных')+'\n\n💰 Зарплата\n'+(Z.join('\n')||'Нет данных')+'\nИтого: '+tot+' койнов';
 }
 function rSheet(){
- var s=$('sh'),id,e,h,t,g,w,n;
+ var s=$('sh'),id=sh&&sh.id,e=id&&R[id],h,x,i,t,g,w,n,m,q,L;
  if(!sh){s.hidden=true;s.innerHTML='';return}
- s.hidden=false;id=sh.id;e=R[id];
- if(sh.m==='add')h='<h2>Новый сотрудник</h2><div class="sub">Появится во всех неделях</div><div class="two"><div><label>Ник</label><input class="tx" id="nm" maxlength="32" autocomplete="off"></div><div><label>Должность</label><select id="rl">'+opts(0)+'</select></div></div><button class="main wide" id="addgo">Добавить</button><button class="wide" data-x="1">Отмена</button>';
- else if(sh.m==='txt')h='<h2>Текст для отчёта</h2><div class="sub">Нажми на текст и скопируй</div><textarea id="ta" readonly>'+esc(report())+'</textarea><button class="wide" data-x="1">Закрыть</button>';
+ s.hidden=false;
+ if(sh.m==='add')h='<h2>Новый сотрудник</h2><div class="sub">Дата приёма: '+dlab(day)+'</div><div class="two"><div><label>Ник</label><input class="tx" id="nm" maxlength="32" autocomplete="off"></div><div><label>Должность</label><select id="rl">'+opts(0)+'</select></div></div><button class="main wide" id="addgo">Добавить</button><button class="wide" data-x="1">Отмена</button>';
+ else if(sh.m==='dt'||sh.m==='wt')h='<h2>'+(sh.m==='dt'?'Ежедневный отчёт':'Еженедельный отчёт')+'</h2><div class="sub">Заполнен автоматически. Нажми на текст и скопируй</div><textarea id="ta" readonly style="min-height:300px">'+esc(sh.m==='dt'?dayText(day):weekText(mon(day)))+'</textarea><button class="wide" data-x="1">Закрыть</button>';
  else if(!e){sh=null;s.hidden=true;return}
- else if(sh.m==='w'){
-  w=wtot(id,view);
-  h='<h2>'+esc(e.n)+'</h2><div class="sub">'+RN[e.r]+' · '+label(view)+'</div><div class="qq"><button data-id="'+id+'" data-add="1">+1<br><small>лёгкий</small></button><button data-id="'+id+'" data-add="2">+2<br><small>средний</small></button><button data-id="'+id+'" data-add="3">+3<br><small>тяжёлый</small></button></div>'+(isI(id)?'':srow(id,'zp'))+srow(id,'gw')+srow(id,'w')+srow(id,'d')+'<div class="pay"><span>'+(w>=3?'Уволен':'К выплате')+'</span><span>'+(w>=3?'—':pay(id)+' койнов')+'</span></div><button class="main wide" data-x="1">Готово</button>';
+ else if(sh.m==='d'){
+  x=a(id,day);q=st(id,day);
+  h='<h2>'+esc(e.n)+'</h2><div class="sub">'+RN[e.r]+' · '+dlab(day)+'</div>';
+  if(e.r===3)h+=srow(id,4,'Проверено отчётов');
+  else{
+   h+=srow(id,0,'Лёгких отчётов')+srow(id,1,'Средних отчётов')+srow(id,2,'Тяжёлых отчётов')
+   +'<div class="sr"><span>Время</span><div class="st5"><button data-id="'+id+'" data-i="3" data-d="-15">−15</button><button data-id="'+id+'" data-i="3" data-d="-5">−5</button><b>'+fm(x[3])+'</b><button data-id="'+id+'" data-i="3" data-d="5">+5</button><button data-id="'+id+'" data-i="3" data-d="15">+15</button></div></div>'
+   +'<button class="tg'+(x[6]?' on':'')+'" data-id="'+id+'" data-ex="1">'+(x[6]?'🕊 Отпрошен (нажми, чтобы снять)':'Отметить: отпрошен')+'</button>';
+  }
+  h+=srow(id,5,'Выговоры за день')+'<div class="two" style="grid-template-columns:1fr"><div><label>Причина выговора или заметка</label><input class="tx" data-id="'+id+'" data-note="1" value="'+esc(x[7]||'')+'" maxlength="80"></div></div>';
+  if(NORM[e.r])h+='<div class="pay"><span>Норма ('+fm(NORM[e.r][0])+' + '+NORM[e.r][1]+' отч.)</span><span>'+(q==='ok'?'✓ выполнена':q==='no'?'✕ не выполнена':q==='e'?'отпрошен':'—')+'</span></div>';
+  h+='<button class="main wide" data-x="1">Готово</button>';
+ }else if(sh.m==='w'){
+  m=mon(day);w=wk(id,m);L='';
+  for(i=0;i<7;i++){q=a(id,add(m,i));t=st(id,add(m,i));L+='<div class="dl"><span>'+dshort(add(m,i))+'</span><span>'+(e.r===3?'проверено '+q[4]:q[0]+q[1]+q[2]+' отч · '+fs(q[3]))+(t==='ok'?' · ✓':t==='no'?' · ✕':t==='e'?' · 🕊':'')+(q[5]?' · выговор':'')+'</span></div>'}
+  h='<h2>'+esc(e.n)+'</h2><div class="sub">'+RN[e.r]+' · '+wlab(m)+'</div>'+L+'<div class="inf"><span>Баллы ЗП</span><b class="g">'+(e.r===0?'—':w.zp)+'</b></div><div class="inf"><span>Баллы роста</span><b class="t">'+w.gw+'</b></div><div class="inf"><span>Выговоры</span><b class="r">'+w.w+'</b></div><div class="pay"><span>'+(e.r===0?'Стажёр, без зарплаты':w.tw>=3?'Уволен':'К выплате')+'</span><span>'+(e.r===0||w.tw>=3?'—':w.pay+' койнов')+'</span></div><button class="main wide" data-x="1">Готово</button>';
  }else{
   t=gtot(id,ALL);w=wtot(id,ALL);g=G[e.r];
-  n=Object.keys(W).filter(function(k){return W[k][id]}).length;
-  h='<h2>'+esc(e.n)+'</h2><div class="sub">Итоги за всё время</div><div class="inf"><span>Баллы роста</span><b class="t">'+t+'</b></div><div class="inf"><span>Выговоры</span><b class="r">'+w+'</b></div>'+(isI(id)?'':'<div class="inf"><span>Баллы ЗП</span><b class="g">'+sum(id,0,ALL)+'</b></div>')+'<div class="inf"><span>Недель с данными</span><b>'+n+'</b></div>'
+  n=Object.keys(D).filter(function(k){return D[k]&&D[k][id]}).length;
+  h='<h2>'+esc(e.n)+'</h2><div class="sub">Итоги за всё время</div><div class="inf"><span>Баллы роста</span><b class="t">'+t+'</b></div><div class="inf"><span>Выговоры</span><b class="r">'+w+'</b></div>'+(e.r===0||e.r===4?'':'<div class="inf"><span>Баллы ЗП</span><b class="g">'+zpAll(id)+'</b></div>')+'<div class="inf"><span>Дней с данными</span><b>'+n+'</b></div>'
   +(g?'<div class="prog"><i style="width:'+Math.min(100,t/g*100)+'%"></i></div><div class="sub">'+(t>=g?'Порог '+g+' достигнут: можно на повышение':'До повышения ещё '+(g-t))+'</div>':'')
   +'<div class="two"><div><label>Стартовые баллы роста</label><input type="number" inputmode="numeric" min="0" data-id="'+id+'" data-k="b" value="'+(e.b||0)+'"></div><div><label>Стартовые выговоры</label><input type="number" inputmode="numeric" min="0" data-id="'+id+'" data-k="bw" value="'+(e.bw||0)+'"></div></div>'
-  +'<label class="lb">Должность</label><select data-id="'+id+'" data-role="1">'+opts(e.r)+'</select>'
+  +'<label class="lb">Должность (смена запишется как повышение на дату '+dshort(day)+')</label><select data-id="'+id+'" data-role="1">'+opts(e.r)+'</select>'
   +'<div class="row2"><button class="warn" data-id="'+id+'" data-del="1">'+(arm===id?'Точно удалить?':'Удалить')+'</button><button class="main" data-x="1">Готово</button></div>';
  }
  s.innerHTML='<div class="sp">'+h+'</div>';
 }
 function openS(m,id){sh={m:m,id:id};arm='';rSheet();if(m==='add')setTimeout(function(){var q=$('nm');if(q)q.focus()},50)}
 function closeS(){sh=null;arm='';rSheet();render()}
-function setv(id,k,v){
- v=Math.max(0,v|0);
- if(k==='b'||k==='bw'){R[id][k]=v;P.saveR()}
- else{
-  if(k==='w')v=Math.min(3,v);if(k==='d')v=Math.min(7,v);
-  if(!W[view])W[view]={};if(!W[view][id])W[view][id]=[0,0,0,0];
-  W[view][id][IX[k]]=v;P.saveW(view);
- }
-}
-function upd(id){
- var s=$('s-'+id),r=$('r-'+id);
- if(s)s.textContent=sub(id);
- if(r)r.classList.toggle('out',wtot(id,view)>=3);
- rSum();
-}
 function addEmp(){
  var n=$('nm').value.trim();if(!n)return;
- R['e'+Date.now().toString(36)+Math.floor(Math.random()*99)]={n:n,r:+$('rl').value,b:0,bw:0};
+ R['e'+Date.now().toString(36)+Math.floor(Math.random()*99)]={n:n,r:+$('rl').value,b:0,bw:0,a:day,ev:[]};
  P.saveR();closeS();
 }
+function stepv(id,i,v){v=Math.max(0,v);if(i===5)v=Math.min(3,v);setd(id,day,i,v)}
 document.addEventListener('click',function(ev){
- var t=ev.target,b=t.closest('button'),o=t.closest('[data-open]'),id,d,ad,k;
+ var t=ev.target,b=t.closest('button'),o=t.closest('[data-open]'),id,d,i;
  if(t.id==='sh'){closeS();return}
  if(b){
-  id=b.getAttribute('data-id');d=b.getAttribute('data-d');ad=b.getAttribute('data-add');
+  id=b.getAttribute('data-id');d=b.getAttribute('data-d');i=b.getAttribute('data-i');
   if(b.getAttribute('data-x')){closeS();return}
-  if(d&&R[id]){k=b.getAttribute('data-k');setv(id,k,a(id)[IX[k]]+parseInt(d,10));rSheet();return}
-  if(ad&&R[id]){if(!isI(id))setv(id,'zp',a(id)[0]+ +ad);setv(id,'gw',a(id)[1]+ +ad);rSheet();return}
+  if(d&&R[id]){i=+i;stepv(id,i,a(id,day)[i]+parseInt(d,10));rSheet();return}
+  if(b.getAttribute('data-ex')&&R[id]){setd(id,day,6,a(id,day)[6]?0:1);rSheet();return}
   if(b.getAttribute('data-del')){if(arm===id){delete R[id];P.saveR();closeS()}else{arm=id;rSheet()}return}
   switch(b.id){
-   case 'pv':view=add(view,-7);render();break;
-   case 'nx':view=add(view,7);render();break;
-   case 'wk':view=cur;render();break;
-   case 't1':go(1);break;
-   case 't2':go(2);break;
-   case 'addbtn':case 'addbtn2':openS('add','');break;
-   case 'txtbtn':openS('txt','');break;
+   case 'pv':day=add(day,tab===2?-7:-1);render();break;
+   case 'nx':day=add(day,tab===2?7:1);render();break;
+   case 'wk':day=cur;render();break;
+   case 't1':go(1);break;case 't2':go(2);break;case 't3':go(3);break;
+   case 'ab':openS('add','');break;
+   case 'rd':openS('dt','');break;
+   case 'rw':openS('wt','');break;
    case 'addgo':addEmp();break;
   }
   return;
  }
- if(o)openS(tab===1?'w':'t',o.getAttribute('data-open'));
+ if(o)openS(tab===1?'d':tab===2?'w':'t',o.getAttribute('data-open'));
 });
 document.addEventListener('change',function(ev){
- var t=ev.target,id=t.getAttribute('data-id'),k=t.getAttribute('data-k');
+ var t=ev.target,id=t.getAttribute('data-id'),i=t.getAttribute('data-i'),k=t.getAttribute('data-k'),v;
  if(!id||!R[id])return;
- if(t.getAttribute('data-role')){R[id].r=+t.value;P.saveR();rSheet();return}
- if(!k)return;
- setv(id,k,parseInt(t.value,10)||0);
- if(t.closest('#sh'))rSheet();else upd(id);
+ if(t.getAttribute('data-role')){
+  v=+t.value;if(v!==R[id].r){R[id].ev=(R[id].ev||[]).concat([[day,R[id].r,v]]);R[id].r=v;P.saveR()}
+  rSheet();return;
+ }
+ if(t.getAttribute('data-note')){setd(id,day,7,t.value.trim());return}
+ v=Math.max(0,parseInt(t.value,10)||0);
+ if(i!==null){stepv(id,+i,v);rSheet()}
+ else if(k){R[id][k]=v;P.saveR();rSheet()}
 });
 document.addEventListener('focusin',function(ev){if(ev.target.type==='number')ev.target.select()});
 function go(n){
- tab=n;sh=null;$('sh').hidden=true;
- $('pw').hidden=n!==1;$('pt').hidden=n!==2;$('wn').hidden=n!==1;$('tn').hidden=n!==2;
- $('t1').className=n===1?'on':'';$('t2').className=n===2?'on':'';
+ tab=n;sh=null;$('sh').hidden=true;arm='';
+ [1,2,3].forEach(function(k){$('p'+k).hidden=k!==n;$('h'+k).hidden=k!==n;$('t'+k).className=k===n?'on':''});
+ $('nv').hidden=n===3;
  window.scrollTo(0,0);render();
 }
-try{var z=JSON.parse(localStorage.getItem(LS))||{};R=z.R||{};W=z.W||{}}catch(x){}
+try{var z=JSON.parse(localStorage.getItem(LS))||{};R=z.R||{};D=z.D||{}}catch(x){}
 var tg=window.Telegram&&Telegram.WebApp,cs=tg&&tg.CloudStorage;
 if(tg&&tg.initData&&cs){
  tg.ready();tg.expand();if(tg.colorScheme)document.documentElement.setAttribute('data-theme',tg.colorScheme);
- R={};W={};
+ R={};D={};
  P.saveR=function(){cs.setItem('roster',JSON.stringify(R))};
- P.saveW=function(i){cs.setItem('w'+i,JSON.stringify(W[i]||{}))};
- cs.getKeys(function(er,ks){ks=ks||[];if(!ks.length)return render();
-  cs.getItems(ks,function(e2,o){o=o||{};ks.forEach(function(k){try{var v=JSON.parse(o[k]);if(k==='roster')R=v;else if(k.charAt(0)==='w')W[k.slice(1)]=v}catch(x){}});render()})});
+ P.saveD=function(d){cs.setItem('d'+d,JSON.stringify(D[d]||{}))};
+ cs.getKeys(function(er,ks){ks=(ks||[]).filter(function(k){return k==='roster'||/^d\d{4}-\d\d-\d\d$/.test(k)});if(!ks.length)return render();
+  cs.getItems(ks,function(e2,o){o=o||{};ks.forEach(function(k){try{var v=JSON.parse(o[k]);if(k==='roster')R=v;else D[k.slice(1)]=v}catch(x){}});render()})});
 }else{
  (async function(){
   try{
    if(!window.claude||!claude.use)return;
    var d=await claude.use('db');if(!d)return;
-   R={};W={};
+   R={};D={};
    P.saveR=function(){d.collection('cfg').doc('roster').set({r:R}).catch(function(){})};
-   P.saveW=function(i){d.collection('weeks').doc(i).set({d:W[i]||{}}).catch(function(){})};
+   P.saveD=function(i){d.collection('days').doc(i).set({d:D[i]||{}}).catch(function(){})};
    render();
    d.collection('cfg').doc('roster').onSnapshot(function(s){R=s.exists?(s.data().r||{}):{};if(!sh)render()},function(){});
-   d.collection('weeks').onSnapshot(function(s){var n={};s.docs.forEach(function(x){var v=x.data();if(v)n[x.id]=v.d||{}});W=n;if(!sh)render()},function(){});
+   d.collection('days').onSnapshot(function(s){var n={};s.docs.forEach(function(x){var v=x.data();if(v)n[x.id]=v.d||{}});D=n;if(!sh)render()},function(){});
   }catch(x){}
  })();
 }

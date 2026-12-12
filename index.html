@@ -188,22 +188,30 @@ function render(){
 function opts(s){return RN.map(function(n,i){return'<option value="'+i+'"'+(i===s?' selected':'')+'>'+n+'</option>'}).join('')}
 function sr(id,i,l){return'<div class="sr"><span>'+l+'</span><div class="st"><button data-a="s" data-id="'+id+'" data-i="'+i+'" data-v="-1">−</button><input type="number" inputmode="numeric" min="0" data-a="n" data-id="'+id+'" data-i="'+i+'" value="'+R(id,day)[i]+'"><button data-a="s" data-id="'+id+'" data-i="'+i+'" data-v="1">+</button></div></div>'}
 function dayText(d){
- var W=[],X=[],U=[],A=[];
- Object.keys(S.st).forEach(function(id){var e=S.st[id],x;
+ var W=[],X=[],U=[],A=[],OK=[],NO=[],EX=[];
+ Object.keys(S.st).forEach(function(id){var e=S.st[id],x,r,st,n,c,p;
   (e.w||[]).forEach(function(w){if(w.d===d)W.push('• '+e.n+' — +1 выговор'+(w.t?' за '+w.t:''));if(add(w.d,30)===d)X.push('• '+e.n+' — снят выговор от '+dru(w.d)+' (30 дней)')});
   (e.pr||[]).forEach(function(p){if(p.d===d)U.push('• '+e.n+' — '+(p.to>p.fr?'повышен':'понижен')+' с '+RN[p.fr]+' до '+RN[p.to])});
-  if(e.h<=d&&rAt(e,d)===3){x=R(id,d);A.push('• '+e.n+' — '+(lv(e,d)?'отпрошен':'проверено: '+x[4]+', '+(x[6]?'отчёт сдан':'отчёт не сдан')))}});
- return'🖥 Ежедневный отчёт менеджера\n🗓 Дата: '+dru(d)+'\n\n⚠️ Выговоры\n'+(W.join('\n')||'Нет нарушений')+'\n\n🔓 Снятие выговоров\n'+(X.join('\n')||'Нет снятий')+'\n\n📈 Повышения\n'+(U.join('\n')||'Нет повышений')+'\n\n🛡 Работа админов\n'+(A.join('\n')||'Нет админов')}
+  if(e.h>d)return;
+  r=rAt(e,d);x=R(id,d);
+  if(r===3)A.push('• '+e.n+' — '+(lv(e,d)?'отпрошен':'проверено: '+x[4]+', '+(x[6]?'отчёт сдан':'отчёт не сдан')));
+  if(lv(e,d)){EX.push('• '+e.n+' ('+RN[r]+')');return}
+  if(r===3)return;
+  st=stt(id,d);n=NM[r];c=x[0]+x[1]+x[2];
+  if(st==='ok'){OK.push('• '+e.n+' ('+RN[r]+') — '+(d===e.h?'принят сегодня':fm(x[3])+', отчётов: '+c+(x[7]?' (низкий онлайн)':'')))}
+  else{p=!(x[0]+x[1]+x[2]+x[3])?'ничего не внесено / не заходил(а)':'время '+fm(x[3])+' из '+fm(n[0])+(x[7]?'':', отчётов '+c+' из '+n[1]);NO.push('• '+e.n+' ('+RN[r]+') — '+p)}});
+ return'🖥 Ежедневный отчёт менеджера\n🗓 Дата: '+dru(d)+'\n\n⚠️ Выговоры\n'+(W.join('\n')||'Нет нарушений')+'\n\n🔓 Снятие выговоров\n'+(X.join('\n')||'Нет снятий')+'\n\n📈 Повышения\n'+(U.join('\n')||'Нет повышений')+'\n\n✅ Норма выполнена ('+OK.length+')\n'+(OK.join('\n')||'Никто')+'\n\n❌ Норма не выполнена ('+NO.length+')\n'+(NO.join('\n')||'Все выполнили')+'\n\n🕊 Отпрошены ('+EX.length+')\n'+(EX.join('\n')||'Нет отпрошенных')+'\n\n🛡 Работа админов\n'+(A.join('\n')||'Нет админов')}
 function weekText(m){
- var E=add(m,6),U=[],W=[],X=[],N=[],F=[],A=[],Z=[],tot=0;
+ var E=add(m,6),U=[],W=[],X=[],N=[],F=[],A=[],Z=[],H=[],tot=0;
  Object.keys(S.st).forEach(function(id){var e=S.st[id];if(e.h>E)return;var w=wk(id,m),nm=e.n;
   (e.pr||[]).forEach(function(p){if(p.d>=m&&p.d<=E)U.push('• '+nm+' — '+(p.to>p.fr?'повышен':'понижен')+' с '+RN[p.fr]+' до '+RN[p.to])});
   (e.w||[]).forEach(function(q){if(q.d>=m&&q.d<=E)W.push('• '+nm+' — +1 выговор'+(q.t?' за '+q.t:''));var x=add(q.d,30);if(x>=m&&x<=E)X.push('• '+nm+' — снят выговор от '+dru(q.d)+' (30 дней)')});
   if(e.h>=m)N.push('• '+nm+' — принят '+RN[e.r0]+(e.src?' ('+e.src+')':''));
+  if(w.r<3){var em=0,i2;for(i2=0;i2<7;i2++)if(add(m,i2)>=e.h)em++;var need=em-w.el;H.push('• '+nm+' ('+RN[w.r]+') — '+(need<=0?'отпрошен всю неделю':'норма '+w.ok+' из '+need+(w.ok>=need?' ✅':' ❌')+(w.el?', отпрошен '+w.el+' дн.':'')))}
   if(w.r===3)A.push('• '+nm+' — проверено отчётов: '+w.c+', ошибок найдено: '+w.er);
   if(w.r>0){tot+=w.pay;Z.push('• '+nm+' — '+(w.a>=3?'без зарплаты (3 выговора)':w.a?w.zp+' койнов - '+30*w.a+'% = '+w.pay+' койнов ('+pl(w.a,'выговор')+')':w.zp+' койнов'))}});
  S.fr.forEach(function(f){if(f.d>=m&&f.d<=E)F.push('• '+f.n+' — '+(f.why||'уволен'))});
- return'🗒 Еженедельный отчёт менеджера\n🗓 Неделя: '+wlab(m)+'\n\n📈 Повышения (кол-во: '+U.length+')\n'+(U.join('\n')||'Нет повышений на этой неделе')+'\n\n⚠️ Выговоры (выговоров: '+W.length+')\n'+(W.join('\n')||'Нет наказаний')+'\n\n🔓 Снятие выговоров (кол-во: '+X.length+')\n'+(X.join('\n')||'Нет снятий выговоров')+'\n\n🆕 Новые участники (кол-во: '+N.length+')\n'+(N.join('\n')||'Нет новых участников')+'\n\n🚪 Снятия и уходы (кол-во: '+F.length+')\n'+(F.join('\n')||'Нет снятий и уходов')+'\n\n🛡 Работа админов\n'+(A.join('\n')||'Нет админов')+'\n\n💰 Зарплата\n'+(Z.join('\n')||'Нет данных')+'\nИтого: '+tot+' койнов'}
+ return'🗒 Еженедельный отчёт менеджера\n🗓 Неделя: '+wlab(m)+'\n\n📈 Повышения (кол-во: '+U.length+')\n'+(U.join('\n')||'Нет повышений на этой неделе')+'\n\n⚠️ Выговоры (выговоров: '+W.length+')\n'+(W.join('\n')||'Нет наказаний')+'\n\n🔓 Снятие выговоров (кол-во: '+X.length+')\n'+(X.join('\n')||'Нет снятий выговоров')+'\n\n🆕 Новые участники (кол-во: '+N.length+')\n'+(N.join('\n')||'Нет новых участников')+'\n\n🚪 Снятия и уходы (кол-во: '+F.length+')\n'+(F.join('\n')||'Нет снятий и уходов')+'\n\n✅ Норма за неделю\n'+(H.join('\n')||'Нет данных')+'\n\n🛡 Работа админов\n'+(A.join('\n')||'Нет админов')+'\n\n💰 Зарплата\n'+(Z.join('\n')||'Нет данных')+'\nИтого: '+tot+' койнов'}
 function sheetD(id,e){
  var r=rAt(e,day),n=NM[r],s=stt(id,day),h='<h2>'+esc(e.n)+'</h2><div class="sub">'+RN[r]+' · '+dlab(day)+'</div>';
  if(lv(e,day))return h+'<div class="note">🕊 Отпрошен на этот день. Отменить можно в карточке сотрудника → Отпуск.</div><button class="main wide" data-a="x">Готово</button>';

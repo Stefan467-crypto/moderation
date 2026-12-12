@@ -116,7 +116,7 @@ function R(id,d){return(S.dy[d]&&S.dy[d][id])||[0,0,0,0,0,0,0,0]}
 function setx(id,d,i,v){if(!S.dy[d])S.dy[d]={};if(!S.dy[d][id])S.dy[d][id]=[0,0,0,0,0,0,0,0];S.dy[d][id][i]=v;save()}
 function lv(e,d){return(e.lv||[]).some(function(x){return d>=x.a&&d<=x.b})}
 function aw(e,D){return(e.w||[]).filter(function(w){return w.d<=D&&add(w.d,30)>D}).length}
-function stt(id,d){var e=S.st[id];if(d<e.h)return'x';if(lv(e,d))return'e';var n=NM[rAt(e,d)];if(!n)return'n';var x=R(id,d);if(!(x[0]+x[1]+x[2]+x[3]))return'-';return x[3]>=n[0]&&(x[7]||x[0]+x[1]+x[2]>=n[1])?'ok':'no'}
+function stt(id,d){var e=S.st[id];if(d<e.h)return'x';if(lv(e,d))return'e';var n=NM[rAt(e,d)];if(!n)return'n';if(d===e.h)return'ok';var x=R(id,d);if(!(x[0]+x[1]+x[2]+x[3]))return'-';return x[3]>=n[0]&&(x[7]||x[0]+x[1]+x[2]>=n[1])?'ok':'no'}
 function gp(id,lim){var e=S.st[id],t=e.p0||0,pd=e.pd||'';Object.keys(S.dy).forEach(function(k){if(k<=lim&&k>pd&&k>=e.h&&S.dy[k][id]){var x=S.dy[k][id];t+=x[0]+2*x[1]+3*x[2]+(stt(id,k)==='ok'?1:0)}});t-=50*(e.w||[]).filter(function(w){return w.d<=lim&&w.d>pd}).length;return Math.max(0,t)}
 function wk(id,m){var e=S.st[id],E=add(m,6),r=rAt(e,E),p=0,c=0,er=0,ok=0,el=0,em=0,L=0,M=0,T=0,i,d,x,s,zp,a,pay,nw;
 for(i=0;i<7;i++){d=add(m,i);if(d<e.h)continue;em++;x=R(id,d);s=stt(id,d);p+=x[0]+2*x[1]+3*x[2];L+=x[0];M+=x[1];T+=x[2];c+=x[4];er+=x[5];if(s==='ok')ok++;if(s==='e')el++}
